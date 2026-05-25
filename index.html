@@ -1185,14 +1185,31 @@
         });
       }
 
-      function makeDataRow(values, colWidths) {
-        return new TableRow({
-          children: values.map((val, i) => new TableCell({
-            borders, margins: cellMargins,
-            width: { size: colWidths[i], type: WidthType.DXA },
-            children: [new Paragraph({ children: [new TextRun({ text: val || '—', size: 20 })] })]
-          }))
+      function buildLogRuns(log) {
+        if (!log || !log.length) return [new TextRun({ text: '—', size: 18, color: '999999' })];
+        const runs = [];
+        log.sort((a, b) => a.date.localeCompare(b.date)).forEach((e, i) => {
+          if (i > 0) runs.push(new TextRun({ break: 1 }));
+          runs.push(new TextRun({ text: `${e.date}: ${e.action}`, size: 17 }));
         });
+        return runs;
+      }
+
+      function makeBookingRow(b, valsFn, cols, isDone) {
+        const vals = valsFn(b);
+        const logCell = new TableCell({
+          borders, margins: cellMargins,
+          width: { size: cols[cols.length - 1], type: WidthType.DXA },
+          children: [new Paragraph({ spacing: { after: 0 }, children: buildLogRuns(b.log) })]
+        });
+        const row = new TableRow({
+          children: vals.map((val, i) => new TableCell({
+            borders, margins: cellMargins,
+            width: { size: cols[i], type: WidthType.DXA },
+            children: [new Paragraph({ children: [new TextRun({ text: val || '—', size: 20, ...(isDone ? { color: '888888' } : {}) })] })]
+          })).concat(logCell)
+        });
+        return row;
       }
 
       function sectionHeading(text) {
@@ -1205,6 +1222,31 @@
 
       function noDataPara() {
         return new Paragraph({ children: [new TextRun({ text: 'No entries.', italics: true, color: "999999", size: 20 })] });
+      }
+
+      function buildTypeTable(allBookings, cols, labels, valsFn) {
+        const active = allBookings.filter(b => !b.done).sort((a, b) => (a.checkIn || '').localeCompare(b.checkIn || ''));
+        const done = allBookings.filter(b => b.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+        if (!active.length && !done.length) return null;
+        const rows = [makeHeaderRow(labels, cols)];
+        for (const b of active) rows.push(makeBookingRow(b, valsFn, cols, false));
+        if (done.length) {
+          // spacer row with subtle separator
+          rows.push(new TableRow({
+            children: [new TableCell({
+              borders, margins: cellMargins,
+              columnSpan: cols.length,
+              width: { size: cols.reduce((a, c) => a + c, 0), type: WidthType.DXA },
+              shading: { fill: "F5F5F5", type: ShadingType.CLEAR },
+              children: [new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: [new TextRun({ text: '✓ Completed', bold: true, size: 20, color: '666666' })]
+              })]
+            })]
+          }));
+          for (const b of done) rows.push(makeBookingRow(b, valsFn, cols, true));
+        }
+        return new Table({ width: { size: cols.reduce((a, c) => a + c, 0), type: WidthType.DXA }, columnWidths: cols, rows });
       }
 
       const children = [
@@ -1222,67 +1264,39 @@
 
       // HOTEL
       children.push(sectionHeading('🏨 Hotel'));
-      const hotels = bookings.hotel.filter(b => !b.done);
-      if (hotels.length) {
-        const cols = [1400, 2400, 1400, 1400, 1400, 1760];
-        children.push(new Table({
-          width: { size: 9360, type: WidthType.DXA }, columnWidths: cols,
-          rows: [
-            makeHeaderRow(['Guest', 'Dates', 'Hotel', 'Sales', 'Wil/Div', 'Notes'], cols),
-            ...hotels.sort((a, b) => (a.checkIn || '').localeCompare(b.checkIn || '')).map(b =>
-              makeDataRow([b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, b.notes], cols)
-            )
-          ]
-        }));
-      } else children.push(noDataPara());
+      const hCols = [1100, 1800, 1100, 800, 760, 900, 1000, 900];
+      const hTable = buildTypeTable(bookings.hotel, hCols,
+        ['Guest', 'Dates', 'Hotel', 'Sales', 'Wil/Div', 'Status', 'Notes', 'Log'],
+        b => [b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, b.done ? `Done: ${b.doneAt}` : 'Active', b.notes]
+      );
+      children.push(hTable || noDataPara());
 
       // MOBIL
       children.push(sectionHeading('🚗 Mobil'));
-      const mobils = bookings.mobil.filter(b => !b.done);
-      if (mobils.length) {
-        const cols = [1400, 2400, 1800, 1400, 1400, 960];
-        children.push(new Table({
-          width: { size: 9360, type: WidthType.DXA }, columnWidths: cols,
-          rows: [
-            makeHeaderRow(['Guest', 'Dates', 'Location', 'Sales', 'Wil/Div', 'Notes'], cols),
-            ...mobils.sort((a, b) => (a.checkIn || '').localeCompare(b.checkIn || '')).map(b =>
-              makeDataRow([b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, b.notes], cols)
-            )
-          ]
-        }));
-      } else children.push(noDataPara());
+      const mCols = [1100, 1800, 1300, 800, 760, 900, 900, 800];
+      const mTable = buildTypeTable(bookings.mobil, mCols,
+        ['Guest', 'Dates', 'Location', 'Sales', 'Wil/Div', 'Status', 'Notes', 'Log'],
+        b => [b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, b.done ? `Done: ${b.doneAt}` : 'Active', b.notes]
+      );
+      children.push(mTable || noDataPara());
 
       // REGISTRASI
       children.push(sectionHeading('📋 Registrasi'));
-      const regs = bookings.registrasi.filter(b => !b.done);
-      if (regs.length) {
-        const cols = [1800, 2000, 1760, 1400, 1400, 1000];
-        children.push(new Table({
-          width: { size: 9360, type: WidthType.DXA }, columnWidths: cols,
-          rows: [
-            makeHeaderRow(['Guest', 'Dates', 'Event', 'Sales', 'Wil/Div', 'Notes'], cols),
-            ...regs.sort((a, b) => (a.checkIn || '').localeCompare(b.checkIn || '')).map(b =>
-              makeDataRow([b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, b.notes], cols)
-            )
-          ]
-        }));
-      } else children.push(noDataPara());
+      const rCols = [1200, 1700, 1200, 800, 760, 900, 1000, 800];
+      const rTable = buildTypeTable(bookings.registrasi, rCols,
+        ['Guest', 'Dates', 'Event', 'Sales', 'Wil/Div', 'Status', 'Notes', 'Log'],
+        b => [b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, b.done ? `Done: ${b.doneAt}` : 'Active', b.notes]
+      );
+      children.push(rTable || noDataPara());
 
       // TIKET
       children.push(sectionHeading('🎫 Tiket'));
-      const tikets = bookings.tiket.filter(b => !b.done);
-      if (tikets.length) {
-        const cols = [2000, 2200, 1760, 1400, 1000, 1000];
-        children.push(new Table({
-          width: { size: 9360, type: WidthType.DXA }, columnWidths: cols,
-          rows: [
-            makeHeaderRow(['Guest', 'Tanggal', 'Pendamping', 'Sales', 'Wil/Div', 'Notes'], cols),
-            ...tikets.map(b =>
-              makeDataRow([b.guest, (b.tiketDates || []).join(', '), (b.pendamping || []).join(', '), b.sales, b.code, b.notes], cols)
-            )
-          ]
-        }));
-      } else children.push(noDataPara());
+      const tCols = [1200, 1700, 1200, 800, 760, 900, 1000, 800];
+      const tTable = buildTypeTable(bookings.tiket, tCols,
+        ['Guest', 'Tanggal', 'Pendamping', 'Sales', 'Wil/Div', 'Status', 'Notes', 'Log'],
+        b => [b.guest, (b.tiketDates || []).join(', '), (b.pendamping || []).join(', '), b.sales, b.code, b.done ? `Done: ${b.doneAt}` : 'Active', b.notes]
+      );
+      children.push(tTable || noDataPara());
 
       const doc = new Document({
         styles: {
