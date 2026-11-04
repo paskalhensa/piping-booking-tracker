@@ -46,11 +46,11 @@ export function renderCard(b) {
   const logHtml = sortedLog.map((e) => `
     <div class="log-entry">
       <input type="date" value="${e.date}"
-        style="border:none;background:transparent;font-size:12px;color:var(--color-text-tertiary);width:115px;cursor:pointer;"
+        style="border:none;background:transparent;font-size:0.75rem;color:var(--color-text-tertiary);width:130px;cursor:pointer;"
         onclick="this.showPicker()"
         data-action="updateLog" data-id="${b.id}" data-type="${b.type}" data-idx="${e.origIdx}" data-field="date">
       <textarea
-        style="border:none;background:transparent;font-size:12px;flex:1;outline:none;color:var(--color-text-primary);resize:none;overflow:hidden;min-height:18px;line-height:1.4;font-family:inherit;padding:0;"
+        style="border:none;background:transparent;font-size:0.75rem;flex:1;outline:none;color:var(--color-text-primary);resize:none;overflow:hidden;min-height:18px;line-height:1.4;font-family:inherit;padding:0;"
         oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"
         data-action="updateLog" data-id="${b.id}" data-type="${b.type}" data-idx="${e.origIdx}" data-field="action">${e.action}</textarea>
     </div>`).join('');
@@ -68,7 +68,7 @@ export function renderCard(b) {
 
   return `<div class="card type-${b.type}">
     <div class="card-header">
-      <div class="guest-name" style="font-size:15px;font-weight:600;">${b.guest}</div>
+      <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${b.guest}</div>
       <input type="checkbox" title="Mark done" style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
         data-action="markDone" data-id="${b.id}" data-type="${b.type}">
     </div>
@@ -110,8 +110,8 @@ export function renderHistory() {
     <div class="card type-${b.type}" style="opacity:0.6;">
       <div class="card-header">
         <div>
-          <div class="guest-name" style="font-size:15px;font-weight:600;">${b.guest}</div>
-          <div style="font-size:10px;color:var(--color-text-tertiary);">Done ${b.doneAt || ''}</div>
+          <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${b.guest}</div>
+          <div style="font-size:0.625rem;color:var(--color-text-tertiary);">Done ${b.doneAt || ''}</div>
         </div>
         <input type="checkbox" checked title="Mark undone" style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
           data-action="markDone" data-id="${b.id}" data-type="${b.type}">
@@ -123,8 +123,8 @@ export function renderHistory() {
         <div class="log-list" style="margin-top:8px;">
           ${[...b.log].sort((a, c) => a.date.localeCompare(c.date)).map(e => `
           <div class="log-entry">
-            <span style="font-size:12px;color:var(--color-text-tertiary);min-width:85px;">${e.date}</span>
-            <span style="font-size:12px;color:var(--color-text-primary);line-height:1.4;">${e.action}</span>
+            <span style="font-size:0.75rem;color:var(--color-text-tertiary);min-width:100px;">${e.date}</span>
+            <span style="font-size:0.75rem;color:var(--color-text-primary);line-height:1.4;">${e.action}</span>
           </div>`).join('')}
         </div>` : ''}
       </div>
@@ -139,7 +139,7 @@ export function renderPendampingList() {
       <input class="form-input" value="${p.replace(/"/g, '&quot;')}" placeholder="e.g. Istri"
         data-action="updatePendamping" data-idx="${i}"
         style="flex:1;">
-      <button data-action="removePendamping" data-idx="${i}" style="border:none;background:none;color:#9e9e9e;cursor:pointer;font-size:16px;padding:0 4px;">✕</button>
+      <button data-action="removePendamping" data-idx="${i}" style="border:none;background:none;color:#9e9e9e;cursor:pointer;font-size:1rem;padding:0 4px;">✕</button>
     </div>`).join('');
 }
 
@@ -151,7 +151,7 @@ export function renderTiketDateList() {
       <input class="form-input" type="date" value="${d}" onclick="this.showPicker()"
         data-action="updateTiketDate" data-idx="${i}"
         style="flex:1;">
-      <button data-action="removeTiketDate" data-idx="${i}" style="border:none;background:none;color:#9e9e9e;cursor:pointer;font-size:16px;padding:0 4px;">✕</button>
+      <button data-action="removeTiketDate" data-idx="${i}" style="border:none;background:none;color:#9e9e9e;cursor:pointer;font-size:1rem;padding:0 4px;">✕</button>
     </div>`).join('');
 }
 

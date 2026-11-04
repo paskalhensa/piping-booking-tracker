@@ -15,6 +15,16 @@
   --color-text-tertiary: #9e9e9e
 }
 
+html {
+  font-size: 17px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 20px;
+  }
+}
+
 @media (max-width: 480px) {
   .app {
     max-width: 100%;
@@ -39,6 +49,7 @@ body {
   font-family: 'Segoe UI', sans-serif;
   background: var(--color-background-tertiary);
   margin: 0;
+  font-size: 1rem;
 }
 
 .app {
@@ -68,7 +79,7 @@ body {
 }
 
 .header-title {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
   color: var(--color-text-primary)
 }
@@ -84,7 +95,7 @@ body {
   align-items: center;
   justify-content: center;
   color: var(--color-text-secondary);
-  font-size: 16px
+  font-size: 1rem
 }
 
 .tabs {
@@ -100,7 +111,7 @@ body {
   flex: 1;
   padding: 8px 0;
   text-align: center;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   border-radius: 6px;
   cursor: pointer;
@@ -127,7 +138,7 @@ body {
   border-radius: 8px;
   border: 0.5px solid var(--color-border-tertiary);
   background: var(--color-background-secondary);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-primary);
   outline: none
 }
@@ -138,7 +149,7 @@ body {
   top: 50%;
   transform: translateY(-50%);
   color: var(--color-text-tertiary);
-  font-size: 14px;
+  font-size: 0.875rem;
   pointer-events: none
 }
 
@@ -170,19 +181,19 @@ body {
 }
 
 .hotel-name {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-text-secondary);
   margin-bottom: 2px
 }
 
 .guest-name {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-text-primary)
 }
 
 .date-range {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
   margin-top: 2px
 }
@@ -194,7 +205,7 @@ body {
 }
 
 .notes-header {
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   color: var(--color-text-secondary);
   text-transform: uppercase;
@@ -207,7 +218,7 @@ body {
 
 .notes-input {
   width: 100%;
-  font-size: 12px;
+  font-size: 0.75rem;
   border: none;
   background: transparent;
   color: var(--color-text-secondary);
@@ -227,7 +238,7 @@ body {
   background: #1e88e5;
   border: none;
   color: white;
-  font-size: 24px;
+  font-size: 1.5rem;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -267,7 +278,7 @@ body {
 }
 
 .modal-title {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   margin-bottom: 16px;
   color: var(--color-text-primary)
@@ -278,7 +289,7 @@ body {
 }
 
 .form-label {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--color-text-secondary);
   text-transform: uppercase;
@@ -293,7 +304,7 @@ body {
   border-radius: 8px;
   border: 0.5px solid var(--color-border-secondary);
   background: var(--color-background-primary);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-primary);
   outline: none;
   font-family: inherit
@@ -317,7 +328,7 @@ body {
   border-radius: 8px;
   border: 0.5px solid var(--color-border-secondary);
   background: transparent;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
   color: var(--color-text-secondary);
@@ -356,7 +367,7 @@ body {
   background: #1e88e5;
   color: white;
   border: none;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   margin-top: 8px
@@ -366,7 +377,7 @@ body {
   float: right;
   background: none;
   border: none;
-  font-size: 18px;
+  font-size: 1.125rem;
   cursor: pointer;
   color: var(--color-text-secondary)
 }
@@ -375,7 +386,7 @@ body {
   text-align: center;
   padding: 40px 20px;
   color: var(--color-text-tertiary);
-  font-size: 13px
+  font-size: 0.8125rem
 }
 
 .card-menu {
@@ -384,7 +395,7 @@ body {
   border: none;
   cursor: pointer;
   color: var(--color-text-tertiary);
-  font-size: 18px;
+  font-size: 1.125rem;
   padding: 0 4px
 }
 
@@ -399,7 +410,7 @@ body {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-primary);
 }
 
@@ -413,7 +424,7 @@ body {
   border: 0.5px solid var(--color-border-secondary);
   border-radius: 6px;
   padding: 5px 7px;
-  font-size: 12px;
+  font-size: 0.75rem;
   background: var(--color-background-secondary);
   outline: none;
   font-family: inherit;
@@ -421,7 +432,7 @@ body {
 }
 
 .log-add input[type=date] {
-  width: 120px;
+  width: 135px;
 }
 
 .log-add input[type=text] {
@@ -434,7 +445,7 @@ body {
   border: none;
   background: #1e88e5;
   color: white;
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -502,14 +513,14 @@ body {
 }
 
 .login-title {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin-bottom: 6px;
 }
 
 .login-sub {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-tertiary);
   margin-bottom: 24px;
 }
@@ -520,7 +531,7 @@ body {
   border-radius: 10px;
   border: 0.5px solid var(--color-border-secondary);
   background: white;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
   display: flex;
@@ -539,7 +550,7 @@ body {
   display: none;
   background: #fff8e1;
   color: #f57f17;
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: center;
   padding: 5px;
   border-bottom: 0.5px solid #ffe082;
