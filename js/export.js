@@ -1,5 +1,5 @@
 import { state } from './store.js';
-import { BOOKING_TYPES } from './config.js';
+import { BOOKING_TYPES, TAB_ORDER } from './config.js';
 import { db, collection, addDoc } from './firebase.js';
 import { loadBookings } from './services.js';
 import { renderCurrentView } from './ui.js';
@@ -41,6 +41,60 @@ export async function importData(file) {
     renderCurrentView();
   } catch (err) {
     alert('Import failed: ' + err.message);
+  }
+}
+
+export async function exportExcel(btn) {
+  const done = (msg) => {
+    if (btn) { btn.disabled = false; btn.textContent = '\u{1F4CA} Export as Excel'; }
+    if (msg) alert(msg);
+  };
+
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = '\u{23F3} Loading library...'; }
+
+    if (!window.XLSX) {
+      await new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload = res;
+        s.onerror = () => rej(new Error('Failed to load Excel library. Check your internet connection.'));
+        document.head.appendChild(s);
+      });
+    }
+
+    const XLSX = window.XLSX;
+
+    if (btn) { btn.textContent = '\u{23F3} Generating spreadsheet...'; }
+
+    function columnWidth(label, rows, idx) {
+      const longest = rows.reduce((max, row) => {
+        const cell = String(row[idx] ?? '');
+        const longestLine = cell.split('\n').reduce((m, line) => Math.max(m, line.length), 0);
+        return Math.max(max, longestLine);
+      }, 0);
+      return Math.min(70, Math.max(label.length + 2, longest + 2));
+    }
+
+    const wb = XLSX.utils.book_new();
+
+    for (const typeKey of TAB_ORDER) {
+      const cfg = BOOKING_TYPES[typeKey];
+      const all = [...(state.bookings[typeKey] || [])];
+      const active = all.filter(b => !b.done).sort((a, b) => (a.checkIn || a.tiketDates?.[0] || '').localeCompare(b.checkIn || b.tiketDates?.[0] || ''));
+      const finished = all.filter(b => b.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+      const rows = [...active, ...finished].map(cfg.excelValues);
+
+      const ws = XLSX.utils.aoa_to_sheet([cfg.excelLabels, ...rows]);
+      ws['!cols'] = cfg.excelLabels.map((label, i) => ({ wch: columnWidth(label, rows, i) }));
+      XLSX.utils.book_append_sheet(wb, ws, cfg.sheetName);
+    }
+
+    XLSX.writeFile(wb, `bookings-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    done();
+  } catch (e) {
+    done('Export failed: ' + (e.message || 'Unknown error'));
+    throw e;
   }
 }
 

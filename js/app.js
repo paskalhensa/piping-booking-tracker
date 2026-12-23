@@ -3,7 +3,7 @@ import { auth, provider, onAuthStateChanged, signInWithPopup, signOut } from './
 import { state } from './store.js';
 import * as svc from './services.js';
 import * as ui from './ui.js';
-import { exportData, importData, exportDocx } from './export.js';
+import { exportData, importData, exportDocx, exportExcel } from './export.js';
 
 // ── Auth ──────────────────────────────────────────────────────────────────
 
@@ -396,6 +396,9 @@ document.getElementById('dataMenu').addEventListener('click', e => {
       break;
     case 'exportDocx':
       exportDocx(el);
+      break;
+    case 'exportExcel':
+      exportExcel(el);
       break;
     case 'signOut':
       handleSignOut();

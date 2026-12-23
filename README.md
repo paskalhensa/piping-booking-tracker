@@ -11,7 +11,7 @@ A mobile-first Progressive Web App (PWA) for tracking bookings across four categ
 - **Activity log** — Per-booking chronological log with editable entries
 - **Notes** — Inline editable notes on each booking
 - **History view** — Toggle between active and completed bookings
-- **Export/Import** — Export all data as JSON or formatted Word (.docx); import from JSON backup
+- **Export/Import** — Export all data as JSON, formatted Word (.docx), or Excel (.xlsx, one sheet per tab); import from JSON backup
 - **Offline support** — Service worker with cache-first strategy and Firestore persistent local cache
 - **Installable PWA** — Manifest with icons, standalone mode, portrait orientation
 
@@ -23,6 +23,7 @@ A mobile-first Progressive Web App (PWA) for tracking bookings across four categ
 | Auth & DB | Firebase Auth + Firestore (CDN v12.12.1) |
 | Date picker | Flatpickr (CDN v4.6.13) |
 | DOCX export | docx.js (CDN v8.5.0, loaded on demand) |
+| Excel export | SheetJS (CDN v0.18.5, loaded on demand) |
 | Offline | Service Worker + Firestore persistent cache |
 | Build | None — served as static files |
 
@@ -33,8 +34,8 @@ A mobile-first Progressive Web App (PWA) for tracking bookings across four categ
 │   └── styles.css          # All styles
 ├── js/
 │   ├── app.js              # Entry point, event wiring, modals
-│   ├── config.js           # Booking type definitions, DOCX column configs
-│   ├── export.js           # JSON & DOCX export/import
+│   ├── config.js           # Booking type definitions, DOCX & Excel column configs
+│   ├── export.js           # JSON, DOCX & Excel export/import
 │   ├── firebase.js         # Firebase init, auth, Firestore
 │   ├── services.js         # Firestore CRUD operations
 │   ├── store.js            # In-memory state
