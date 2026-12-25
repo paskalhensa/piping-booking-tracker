@@ -48,36 +48,34 @@ function toLocalISO(date) {
 
 function resetForm() {
   document.getElementById('fDetails').value = '';
-  document.getElementById('fNotes').value = '';
   document.getElementById('fDates').value = '';
 }
 
-// One free-text line → structured fields. Splits on " - " (or – —) so
-// "Budi - Shangrila - Adri - DPS/VIC" fills guest/hotel/sales/code;
-// plain text without separators is stored whole as guest.
+// Multi-line details → structured fields. One field per line:
+// Name / Detail / Sales / Wil-Div / Notes (notes = everything from line 5 on).
 function splitDetails(text) {
-  const parts = text.split(/\s+[-–—]\s+/).map(p => p.trim()).filter(Boolean);
+  const parts = text.split(/\r?\n/).map(p => p.trim());
   return {
     guest: parts[0] || '',
     hotel: parts[1] || '',
     sales: parts[2] || '',
-    code: parts.slice(3).join(' - ').toUpperCase()
+    code: (parts[3] || '').toUpperCase(),
+    notes: parts.slice(4).join('\n')
   };
 }
 
 function joinDetails(b) {
-  return [b.guest, b.hotel, b.sales, b.code]
+  return [b.guest, b.hotel, b.sales, b.code, b.notes]
     .map(x => (x || '').trim())
-    .filter(Boolean)
-    .join(' - ');
+    .join('\n')
+    .replace(/\n+$/, '');
 }
 
 function buildBookingData() {
   const details = document.getElementById('fDetails').value.trim();
-  const notes = document.getElementById('fNotes').value.trim();
 
   if (!details) { alert('Fill required'); return null; }
-  const { guest, hotel, sales, code } = splitDetails(details);
+  const { guest, hotel, sales, code, notes } = splitDetails(details);
 
   if (state.modalType === 'tiket') {
     return {
@@ -187,7 +185,6 @@ function handleEditBooking(id) {
   if (!b) return;
 
   document.getElementById('fDetails').value = joinDetails(b);
-  document.getElementById('fNotes').value = b.notes || '';
 
   state.modalType = b.type;
   state.editingId = id;

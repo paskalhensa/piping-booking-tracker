@@ -101,9 +101,10 @@
       </div>
       <div class="form-group">
         <label class="form-label">Details</label>
-        <input class="form-input" id="fDetails" placeholder="e.g. Budi - Shangrila - Adri - DPS/VIC">
+        <textarea class="form-input" id="fDetails" rows="5"
+          placeholder="e.g. Budi&#10;Shangrila&#10;Adri&#10;DPS/VIC&#10;Optional notes..."></textarea>
         <div style="font-size:0.6875rem;color:var(--color-text-tertiary);margin-top:4px;">
-          Free text — add " - " separators to split into Name / Detail / Sales / Wil-Div
+          One line each: Name / Detail / Sales / Wil-Div / Notes
         </div>
       </div>
       <div class="form-group" id="fDatesWrap">
@@ -125,10 +126,6 @@
             style="margin-top:6px;padding:6px 12px;border-radius:8px;border:0.5px dashed #bbb;background:transparent;color:#9e9e9e;cursor:pointer;font-size:0.75rem;width:100%;">+
             Add tanggal</button>
         </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Notes</label>
-        <input class="form-input" id="fNotes" placeholder="Optional notes...">
       </div>
       <button class="btn-primary">Add Booking</button>
     </div>
