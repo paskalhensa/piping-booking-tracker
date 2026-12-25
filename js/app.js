@@ -241,32 +241,42 @@ async function handleDeleteBooking(id) {
   ui.renderCurrentView();
 }
 
-// Three-state flow: active → done (grey, bottom of list) → completed (history).
-// History checkbox steps back one state: completed → done.
-async function handleMarkDone(id, type) {
+// Three-state flow: active → done (grey, bottom of list) → completed (History).
+//  - markDone:  active card checkbox → done
+//  - setActive: done card "↩ Active" button → active
+//  - complete:  done card "✓ Complete" button → completed (History)
+//  - reopen:    History checkbox → back to done
+async function handleStatusAction(id, type, action) {
   const b = state.bookings[type].find(x => x.id === id);
   if (!b) return;
 
   const today = new Date().toISOString().split('T')[0];
   let patch;
 
-  if (b.done) {
+  if (action === 'markDone') {
+    if (!confirm("Mark this booking as done?")) { ui.renderCurrentView(); return; }
+    b.ready = true;
+    b.readyAt = today;
+    patch = { ready: true, readyAt: b.readyAt };
+  } else if (action === 'setActive') {
+    if (!confirm("Move this booking back to active?")) { ui.renderCurrentView(); return; }
+    b.ready = false;
+    b.readyAt = null;
+    patch = { ready: false, readyAt: null };
+  } else if (action === 'complete') {
+    if (!confirm("Mark this booking as completed?")) { ui.renderCurrentView(); return; }
+    b.done = true;
+    b.doneAt = today;
+    patch = { done: true, doneAt: b.doneAt };
+  } else if (action === 'reopen') {
     if (!confirm("Move this booking back to done (not yet archived)?")) { ui.renderCurrentView(); return; }
     b.done = false;
     b.doneAt = null;
     b.ready = true;
     b.readyAt = b.readyAt || today;
     patch = { done: false, doneAt: null, ready: true, readyAt: b.readyAt };
-  } else if (b.ready) {
-    if (!confirm("Mark this booking as completed?")) { ui.renderCurrentView(); return; }
-    b.done = true;
-    b.doneAt = today;
-    patch = { done: true, doneAt: b.doneAt };
   } else {
-    if (!confirm("Mark this booking as done?")) { ui.renderCurrentView(); return; }
-    b.ready = true;
-    b.readyAt = today;
-    patch = { ready: true, readyAt: b.readyAt };
+    return;
   }
 
   ui.renderCurrentView();
@@ -396,7 +406,10 @@ document.getElementById('cardList').addEventListener('click', e => {
   const { action, id, type } = el.dataset;
   switch (action) {
     case 'markDone':
-      handleMarkDone(id, type);
+    case 'setActive':
+    case 'complete':
+    case 'reopen':
+      handleStatusAction(id, type, action);
       break;
     case 'addLog':
       handleAddLogEntry(id, type);

@@ -38,7 +38,7 @@ export function renderCards() {
       return s.includes(q) && !b.done;
     })
     // Active first by date, "done" (ready) bookings sink to the bottom.
-    .sort((a, b) => (Number(!!b.ready) - Number(!!a.ready)) ||
+    .sort((a, b) => (Number(!!a.ready) - Number(!!b.ready)) ||
       (new Date(a.checkIn || 0) - new Date(b.checkIn || 0)));
 
   const cont = document.getElementById('cardList');
@@ -79,9 +79,22 @@ export function renderCard(b) {
         <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${identityLine(b)}</div>
         ${b.ready ? `<div style="font-size:0.625rem;color:var(--color-text-tertiary);">Done ${b.readyAt || ''}</div>` : ''}
       </div>
-      <input type="checkbox" title="${b.ready ? 'Mark completed' : 'Mark done'}"${b.ready ? ' checked' : ''}
+      ${b.ready ? `
+      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+        <button data-action="setActive" data-id="${b.id}" data-type="${b.type}" title="Move back to active"
+          style="border:1px solid var(--color-border-tertiary);background:none;border-radius:6px;
+            padding:3px 8px;cursor:pointer;font-size:0.75rem;color:var(--color-text-secondary);font-family:inherit;">
+          &#8617; Active
+        </button>
+        <button data-action="complete" data-id="${b.id}" data-type="${b.type}" title="Mark as completed"
+          style="border:1px solid #1e88e5;background:#1e88e5;border-radius:6px;
+            padding:3px 8px;cursor:pointer;font-size:0.75rem;color:#fff;font-family:inherit;">
+          &#10003; Complete
+        </button>
+      </div>` : `
+      <input type="checkbox" title="Mark done"
         style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
-        data-action="markDone" data-id="${b.id}" data-type="${b.type}">
+        data-action="markDone" data-id="${b.id}" data-type="${b.type}">`}
     </div>
     <div class="card-body">
       ${mainInfo}
@@ -123,7 +136,7 @@ export function renderHistory() {
           <div style="font-size:0.625rem;color:var(--color-text-tertiary);">Done ${b.doneAt || ''}</div>
         </div>
         <input type="checkbox" checked title="Move back to done" style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
-          data-action="markDone" data-id="${b.id}" data-type="${b.type}">
+          data-action="reopen" data-id="${b.id}" data-type="${b.type}">
       </div>
       <div class="card-body">
         <div class="date-range">${[formatDateRange(b.checkIn, b.checkOut), b.hotel].filter(Boolean).join(' &bull; ')}</div>
