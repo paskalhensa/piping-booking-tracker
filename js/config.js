@@ -23,8 +23,9 @@ export function stepText(e) {
 }
 
 // Sort key for one-liners: month*100 + day; entries without a date sort last.
+// **bold** markers are ignored so bolded dates still sort correctly.
 export function stepSortKey(s) {
-  const m = String(s || '').match(/^\s*(\d{1,2})\s+([A-Za-z]{3})/);
+  const m = String(s || '').replace(/\*\*/g, '').match(/^\s*(\d{1,2})\s+([A-Za-z]{3})/);
   if (!m) return Number.MAX_SAFE_INTEGER;
   let mon = ID_MONTHS.findIndex(x => x.toLowerCase() === m[2].toLowerCase());
   if (mon < 0) mon = EN_MONTHS.findIndex(x => x.toLowerCase() === m[2].toLowerCase());
@@ -36,6 +37,26 @@ export function stepSortKey(s) {
 export function todayStep() {
   const d = new Date();
   return `${d.getDate()} ${ID_MONTHS[d.getMonth()]}`;
+}
+
+// ── Card ordering ─────────────────────────────────────────────────────────
+
+// Event start timestamp (check-in, or first tiket date); 0 when unknown.
+export function eventTs(b) {
+  const d = b.checkIn || (Array.isArray(b.tiketDates) && b.tiketDates[0]) || '';
+  return d ? (Date.parse(d + 'T00:00:00') || 0) : 0;
+}
+
+// Active cards first — newest added on top. Cards marked done sink below and
+// keep event-date order. Bookings saved before createdAt existed fall back to
+// their document id (Firestore auto-ids sort roughly by creation time).
+export function compareCards(a, b) {
+  const ar = !!a.ready, br = !!b.ready;
+  if (ar !== br) return ar ? 1 : -1;
+  if (ar) return eventTs(a) - eventTs(b);
+  const at = a.createdAt || 0, bt = b.createdAt || 0;
+  if (at !== bt) return bt - at;
+  return String(b.id || '').localeCompare(String(a.id || ''));
 }
 
 // ── Excel export helpers ──────────────────────────────────────────────────

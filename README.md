@@ -7,8 +7,10 @@ A mobile-first Progressive Web App (PWA) for tracking bookings across four categ
 - **Four booking categories** — Hotel, Mobil (Car), Registrasi (Registration), Tiket (Tickets), each with tailored fields and color-coded cards
 - **Google Sign-In** — Firebase Authentication with Google provider
 - **CRUD operations** — Add, edit, delete; check once to mark done (grey, sinks to bottom), check again to complete into history
+- **Card ordering** — active cards newest-added first; cards marked done sink below and keep event-date order
+- **Bold text** — select text in Details, Notes, or an action step and press Ctrl+B (stored as `**text**`)
 - **Search** — Real-time filtering across guest name, location, sales, and code
-- **Activity log** — Per-booking one-line steps (e.g. `12 Des : Advise`), editable
+- **Activity log** — Per-booking one-line steps (e.g. `12 Des : Advise`), editable; long steps wrap onto the next line
 - **Notes** — Inline editable notes on each booking
 - **History view** — Toggle between active and completed bookings
 - **Export/Import** — Export all data as JSON, formatted Word (.docx), or Excel (.xlsx, one sheet per tab); import from JSON backup
@@ -37,6 +39,7 @@ A mobile-first Progressive Web App (PWA) for tracking bookings across four categ
 │   ├── config.js           # Booking type definitions, DOCX & Excel column configs
 │   ├── export.js           # JSON, DOCX & Excel export/import
 │   ├── firebase.js         # Firebase init, auth, Firestore
+│   ├── md.js               # Bold (**text**) ↔ HTML helpers for contenteditable fields
 │   ├── services.js         # Firestore CRUD operations
 │   ├── store.js            # In-memory state
 │   └── ui.js               # Card rendering, history, form rendering
@@ -96,6 +99,7 @@ Collection: `bookings`
 | `readyAt` | `string` | Date marked done (YYYY-MM-DD) or null |
 | `pendamping` | `string[]` | Companions (tiket type only) |
 | `tiketDates` | `string[]` | Multiple dates (tiket type only) |
+| `createdAt` | `number` | Added timestamp (ms epoch); orders active cards newest-first |
 
 ## Booking Types
 

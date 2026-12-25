@@ -188,7 +188,7 @@ body {
 
 .guest-name {
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--color-text-primary)
 }
 
@@ -218,14 +218,16 @@ body {
 
 .notes-input {
   width: 100%;
+  min-height: 1.5em;
   font-size: 0.75rem;
   border: none;
   background: transparent;
   color: var(--color-text-secondary);
-  resize: none;
   outline: none;
   font-family: inherit;
-  line-height: 1.5
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word
 }
 
 .fab {
@@ -308,6 +310,27 @@ body {
   color: var(--color-text-primary);
   outline: none;
   font-family: inherit
+}
+
+/* ── Contenteditable fields (bold via Ctrl+B) ─────────────────────────── */
+
+[contenteditable="true"] {
+  cursor: text;
+  outline: none;
+  overflow-wrap: break-word;
+}
+
+[contenteditable="true"][data-ph]:empty::before,
+[contenteditable="true"][data-ph]:has(> br:only-child)::before {
+  content: attr(data-ph);
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+
+#fDetails {
+  min-height: 96px;
+  white-space: pre-wrap;
 }
 
 .form-row {
@@ -420,7 +443,19 @@ body {
   margin-top: 8px;
 }
 
-.log-add input {
+.log-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+  outline: none;
+  overflow-wrap: anywhere
+}
+
+.log-add .log-add-input {
+  flex: 1;
+  min-width: 0;
   border: 0.5px solid var(--color-border-secondary);
   border-radius: 6px;
   padding: 5px 7px;
@@ -429,10 +464,7 @@ body {
   outline: none;
   font-family: inherit;
   color: var(--color-text-primary);
-}
-
-.log-add input[type=text] {
-  flex: 1;
+  overflow-wrap: anywhere
 }
 
 .log-add button {

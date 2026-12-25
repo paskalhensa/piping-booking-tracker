@@ -1,5 +1,6 @@
 import { state } from './store.js';
-import { BOOKING_TYPES, stepText, stepSortKey } from './config.js';
+import { BOOKING_TYPES, stepText, stepSortKey, compareCards } from './config.js';
+import { mdToHtml } from './md.js';
 
 // First line of a card: "YGY - HENDRY - Rosa/VIC"
 // = Wil (from code) - Guest - Sales/Div (rest of code).
@@ -37,9 +38,8 @@ export function renderCards() {
       const s = (b.hotel + b.guest + b.sales + b.code).toLowerCase();
       return s.includes(q) && !b.done;
     })
-    // Active first by date, "done" (ready) bookings sink to the bottom.
-    .sort((a, b) => (Number(!!a.ready) - Number(!!b.ready)) ||
-      (new Date(a.checkIn || 0) - new Date(b.checkIn || 0)));
+    // Newest added first; cards marked done sink below, ordered by event date.
+    .sort(compareCards);
 
   const cont = document.getElementById('cardList');
   if (!list.length) {
@@ -56,9 +56,8 @@ export function renderCard(b) {
 
   const logHtml = sortedLog.map((e) => `
     <div class="log-entry">
-      <input type="text" value="${e.text.replace(/"/g, '&quot;')}"
-        style="border:none;background:transparent;font-size:0.75rem;flex:1;outline:none;color:var(--color-text-primary);font-family:inherit;padding:0;"
-        data-action="updateLog" data-id="${b.id}" data-type="${b.type}" data-idx="${e.origIdx}">
+      <div class="log-text" contenteditable="true"
+        data-action="updateLog" data-id="${b.id}" data-type="${b.type}" data-idx="${e.origIdx}">${mdToHtml(e.text)}</div>
     </div>`).join('');
 
   let mainInfo;
@@ -69,14 +68,15 @@ export function renderCard(b) {
       : '';
     mainInfo = `<div class="date-range">${dates}</div>${pendampingInfo}`;
   } else {
-    const detail = [formatDateRange(b.checkIn, b.checkOut), b.hotel].filter(Boolean).join(' &bull; ');
+    const detail = [formatDateRange(b.checkIn, b.checkOut), mdToHtml(b.hotel || '')]
+      .filter(Boolean).join(' &bull; ');
     mainInfo = `<div class="date-range">${detail}</div>`;
   }
 
   return `<div class="card type-${b.type}"${b.ready ? ' style="opacity:0.55;"' : ''}>
     <div class="card-header">
       <div>
-        <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${identityLine(b)}</div>
+        <div class="guest-name" style="font-size:0.9375rem;font-weight:400;">${mdToHtml(identityLine(b))}</div>
         ${b.ready ? `<div style="font-size:0.625rem;color:var(--color-text-tertiary);">Done ${b.readyAt || ''}</div>` : ''}
       </div>
       ${b.ready ? `
@@ -100,12 +100,14 @@ export function renderCard(b) {
       ${mainInfo}
       <div class="log-list">${logHtml}</div>
       <div class="log-add">
-        <input type="text" data-log-action="${b.id}" data-log-type="${b.type}" placeholder="12 Des : Advise">
+        <div class="log-add-input" contenteditable="true" data-ph="12 Des : Advise"
+          data-log-action="${b.id}" data-log-type="${b.type}"></div>
         <button data-action="addLog" data-id="${b.id}" data-type="${b.type}">+</button>
       </div>
       <div class="notes-section">
         <div class="notes-header">&#9203; Notes</div>
-        <textarea class="notes-input" rows="2" data-action="updateNotes" data-type="${b.type}" data-id="${b.id}">${b.notes || ''}</textarea>
+        <div class="notes-input" contenteditable="true"
+          data-action="updateNotes" data-type="${b.type}" data-id="${b.id}">${mdToHtml(b.notes || '')}</div>
       </div>
       <button class="card-menu" data-action="editBooking" data-id="${b.id}">✏️</button>
       <button class="card-menu" data-action="deleteBooking" data-id="${b.id}">🗑️</button>
@@ -132,14 +134,14 @@ export function renderHistory() {
     <div class="card type-${b.type}" style="opacity:0.6;">
       <div class="card-header">
         <div>
-          <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${identityLine(b)}</div>
+          <div class="guest-name" style="font-size:0.9375rem;font-weight:400;">${mdToHtml(identityLine(b))}</div>
           <div style="font-size:0.625rem;color:var(--color-text-tertiary);">Done ${b.doneAt || ''}</div>
         </div>
         <input type="checkbox" checked title="Move back to done" style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
           data-action="reopen" data-id="${b.id}" data-type="${b.type}">
       </div>
       <div class="card-body">
-        <div class="date-range">${[formatDateRange(b.checkIn, b.checkOut), b.hotel].filter(Boolean).join(' &bull; ')}</div>
+        <div class="date-range">${[formatDateRange(b.checkIn, b.checkOut), mdToHtml(b.hotel || '')].filter(Boolean).join(' &bull; ')}</div>
         ${(b.log && b.log.length) ? `
         <div class="log-list" style="margin-top:8px;">
           ${[...b.log]
@@ -147,7 +149,7 @@ export function renderHistory() {
             .sort((a, c) => stepSortKey(a) - stepSortKey(c))
             .map(t => `
           <div class="log-entry">
-            <span style="font-size:0.75rem;color:var(--color-text-primary);line-height:1.4;">${t}</span>
+            <span style="font-size:0.75rem;color:var(--color-text-primary);line-height:1.4;">${mdToHtml(t)}</span>
           </div>`).join('')}
         </div>` : ''}
       </div>

@@ -3,6 +3,7 @@ import { auth, provider, onAuthStateChanged, signInWithPopup, signOut } from './
 import { state } from './store.js';
 import * as svc from './services.js';
 import * as ui from './ui.js';
+import { mdToHtml, elToMd } from './md.js';
 import { exportData, importData, exportDocx, exportExcel } from './export.js';
 
 // ── Auth ──────────────────────────────────────────────────────────────────
@@ -50,7 +51,7 @@ function toLocalISO(date) {
 // ── Modal helpers ─────────────────────────────────────────────────────────
 
 function resetForm() {
-  document.getElementById('fDetails').value = '';
+  document.getElementById('fDetails').innerHTML = '';
   document.getElementById('fDates').value = '';
 }
 
@@ -99,7 +100,7 @@ function joinDetails(b) {
 }
 
 function buildBookingData() {
-  const details = document.getElementById('fDetails').value.trim();
+  const details = elToMd(document.getElementById('fDetails')).trim();
 
   if (!details) { alert('Fill required'); return null; }
   const { guest, hotel, sales, code, notes } = splitDetails(details);
@@ -211,7 +212,7 @@ function handleEditBooking(id) {
   const b = svc.findBookingById(id);
   if (!b) return;
 
-  document.getElementById('fDetails').value = joinDetails(b);
+  document.getElementById('fDetails').innerHTML = mdToHtml(joinDetails(b));
 
   state.modalType = b.type;
   state.editingId = id;
@@ -284,12 +285,13 @@ async function handleStatusAction(id, type, action) {
 }
 
 async function handleAddLogEntry(id, type) {
-  const input = document.querySelector(`[data-log-action="${id}"]`);
-  if (!input) return;
-  let val = input.value.trim();
+  const el = document.querySelector(`[data-log-action="${id}"]`);
+  if (!el) return;
+  let val = elToMd(el).trim();
   if (!val) return;
-  // Default to today's date when the line has no "12 Des :" prefix.
-  if (!/^\d{1,2}\s+[A-Za-z]{3}\s*:/i.test(val)) {
+  // Default to today's date when the line has no "12 Des :" prefix
+  // (bold markers are ignored when checking).
+  if (!/^\d{1,2}\s+[A-Za-z]{3}\s*:/i.test(val.replace(/\*\*/g, ''))) {
     val = `${todayStep()} : ${val}`;
   }
 
@@ -298,21 +300,10 @@ async function handleAddLogEntry(id, type) {
 
   const log = [...(b.log || []).map(stepText), val]
     .sort((a, c) => stepSortKey(a) - stepSortKey(c));
-  input.value = '';
+  el.innerHTML = '';
   b.log = log;
   ui.renderCards();
   svc.updateBooking(id, { log });
-}
-
-function handleUpdateLogEntry(id, type, idx, val) {
-  const b = state.bookings[type].find(x => x.id === id);
-  if (!b) return;
-  b.log[idx] = val;
-  svc.updateBooking(id, { log: b.log.map(stepText) });
-}
-
-function handleUpdateNotes(type, id, val) {
-  svc.updateBooking(id, { notes: val });
 }
 
 // ── Migration: legacy { date, action } steps → one-liners ─────────────────
@@ -384,18 +375,39 @@ function toggleDataMenu() {
 
 // ── Event delegation ──────────────────────────────────────────────────────
 
-// Card list — change events (checkboxes, inputs, textareas)
-document.getElementById('cardList').addEventListener('change', e => {
+// Card list — live edits in contenteditable fields (notes & action steps).
+// 'input' keeps local state fresh so re-renders don't lose typing; 'focusout'
+// persists to Firestore once the field is left (replaces the old 'change' events).
+document.getElementById('cardList').addEventListener('input', e => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
+  const { action, type, idx } = el.dataset;
+  const b = state.bookings[type] && state.bookings[type].find(x => x.id === el.dataset.id);
+  if (!b) return;
+  if (action === 'updateLog' && Array.isArray(b.log)) {
+    const i = parseInt(idx, 10);
+    if (Number.isNaN(i)) return;
+    b.log[i] = elToMd(el);
+    el.dataset.dirty = '1';
+  } else if (action === 'updateNotes') {
+    b.notes = elToMd(el);
+    el.dataset.dirty = '1';
+  }
+});
+
+document.getElementById('cardList').addEventListener('focusout', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el || !el.dataset.dirty) return;
+  delete el.dataset.dirty;
   const { action, id, type, idx } = el.dataset;
-  switch (action) {
-    case 'updateLog':
-      handleUpdateLogEntry(id, type, parseInt(idx), el.value);
-      break;
-    case 'updateNotes':
-      handleUpdateNotes(type, id, el.value);
-      break;
+  const b = state.bookings[type] && state.bookings[type].find(x => x.id === id);
+  if (!b) return;
+  if (action === 'updateLog' && Array.isArray(b.log)) {
+    const i = parseInt(idx, 10);
+    if (Number.isNaN(i)) return;
+    svc.updateBooking(id, { log: b.log.map(stepText) });
+  } else if (action === 'updateNotes') {
+    svc.updateBooking(id, { notes: b.notes || '' });
   }
 });
 
@@ -423,11 +435,26 @@ document.getElementById('cardList').addEventListener('click', e => {
   }
 });
 
-// Card list — Enter key on log action input
+// Card list — Enter key handling for the action-step fields
 document.getElementById('cardList').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.dataset.logAction) {
+  if (e.key !== 'Enter') return;
+  // Enter in the "add action" box submits the step.
+  const addEl = e.target.closest('[data-log-action]');
+  if (addEl) {
     e.preventDefault();
-    handleAddLogEntry(e.target.dataset.logAction, e.target.dataset.logType);
+    handleAddLogEntry(addEl.dataset.logAction, addEl.dataset.logType);
+    return;
+  }
+  // Steps are one-liners: Enter does nothing inside an existing action.
+  if (e.target.closest('[data-action="updateLog"]')) e.preventDefault();
+});
+
+// Ctrl/Cmd+B — bold inside contenteditable fields (handled natively by the
+// browser); swallow it everywhere else so no browser shortcut fires.
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'b' || e.key === 'B')) {
+    const el = document.activeElement;
+    if (!el || !el.isContentEditable) e.preventDefault();
   }
 });
 

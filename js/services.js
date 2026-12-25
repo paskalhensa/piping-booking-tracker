@@ -13,6 +13,7 @@ export async function loadBookings() {
 }
 
 export async function createBooking(data) {
+  data.createdAt = Date.now(); // used to order cards newest-added first
   const docRef = await addDoc(collection(db, "bookings"), data);
   data.id = docRef.id;
   state.bookings[data.type].push(data);

@@ -1,5 +1,6 @@
 import { state } from './store.js';
-import { BOOKING_TYPES, TAB_ORDER, stepText, stepSortKey } from './config.js';
+import { BOOKING_TYPES, TAB_ORDER, stepText, stepSortKey, compareCards } from './config.js';
+import { stripMd } from './md.js';
 import { db, collection, addDoc } from './firebase.js';
 import { loadBookings } from './services.js';
 import { renderCurrentView } from './ui.js';
@@ -36,6 +37,7 @@ export async function importData(file) {
     let count = 0;
     for (const entry of data) {
       if (!entry.type || !entry.guest) continue;
+      if (!entry.createdAt) entry.createdAt = Date.now();
       await addDoc(collection(db, "bookings"), entry);
       count++;
     }
@@ -84,11 +86,9 @@ export async function exportExcel(btn) {
     for (const typeKey of TAB_ORDER) {
       const cfg = BOOKING_TYPES[typeKey];
       const all = [...(state.bookings[typeKey] || [])];
-      const active = all.filter(b => !b.done)
-        .sort((a, b) => (Number(!!a.ready) - Number(!!b.ready)) ||
-          ((a.checkIn || a.tiketDates?.[0] || '').localeCompare(b.checkIn || b.tiketDates?.[0] || '')));
+      const active = all.filter(b => !b.done).sort(compareCards);
       const finished = all.filter(b => b.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
-      const rows = [...active, ...finished].map(cfg.excelValues);
+      const rows = [...active, ...finished].map(cfg.excelValues).map(row => row.map(stripMd));
 
       const ws = XLSX.utils.aoa_to_sheet([cfg.excelLabels, ...rows]);
       ws['!cols'] = cfg.excelLabels.map((label, i) => ({ wch: columnWidth(label, rows, i) }));
@@ -150,7 +150,7 @@ export async function exportDocx(btn) {
       const runs = [];
       lines.forEach((line, i) => {
         if (i > 0) runs.push(new TextRun({ break: 1 }));
-        runs.push(new TextRun({ text: line, size: 17 }));
+        runs.push(new TextRun({ text: stripMd(line), size: 17 }));
       });
       return runs;
     }
@@ -166,7 +166,7 @@ export async function exportDocx(btn) {
         children: vals.map((val, i) => new TableCell({
           borders, margins: cellMargins,
           width: { size: cols[i], type: WidthType.DXA },
-          children: [new Paragraph({ children: [new TextRun({ text: val || '—', size: 20, ...(isDone ? { color: '888888' } : {}) })] })]
+          children: [new Paragraph({ children: [new TextRun({ text: stripMd(val) || '—', size: 20, ...(isDone ? { color: '888888' } : {}) })] })]
         })).concat(logCell)
       });
     }
@@ -184,9 +184,7 @@ export async function exportDocx(btn) {
     }
 
     function buildTypeTable(allBookings, cols, labels, valsFn) {
-      const active = allBookings.filter(b => !b.done)
-        .sort((a, b) => (Number(!!a.ready) - Number(!!b.ready)) ||
-          ((a.checkIn || '').localeCompare(b.checkIn || '')));
+      const active = allBookings.filter(b => !b.done).sort(compareCards);
       const done = allBookings.filter(b => b.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
       if (!active.length && !done.length) return null;
       const rows = [makeHeaderRow(labels, cols)];
