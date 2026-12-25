@@ -1,4 +1,4 @@
-import { BOOKING_TYPES } from './config.js';
+import { BOOKING_TYPES, stepText, stepSortKey, todayStep } from './config.js';
 import { auth, provider, onAuthStateChanged, signInWithPopup, signOut } from './firebase.js';
 import { state } from './store.js';
 import * as svc from './services.js';
@@ -23,7 +23,10 @@ onAuthStateChanged(auth, user => {
   if (user) {
     loginEl.style.display = 'none';
     appEl.style.display = 'flex';
-    svc.loadBookings().then(() => ui.renderCurrentView());
+    svc.loadBookings().then(async () => {
+      await migrateLegacyLogs();
+      ui.renderCurrentView();
+    });
   } else {
     loginEl.style.display = 'flex';
     appEl.style.display = 'none';
@@ -51,24 +54,48 @@ function resetForm() {
   document.getElementById('fDates').value = '';
 }
 
-// Multi-line details → structured fields. One field per line:
-// Name / Detail / Sales / Wil-Div / Notes (notes = everything from line 5 on).
+// "Rosa/VIC" → ["Rosa", "VIC"]; "Adri" → ["Adri", ""].
+function splitSlash(s) {
+  const i = s.indexOf('/');
+  return i >= 0 ? [s.slice(0, i), s.slice(i + 1)] : [s, ''];
+}
+
+// Line 1: "YGY - HENDRY - Rosa/VIC" → Wil - Guest - Sales/Div.
+// 3+ parts: wil, guest, sales/div · 2 parts: guest, sales/div · 1 part: guest.
+function parseIdentity(line) {
+  const p = String(line || '')
+    .replace(/\s*[-–—]\s*$/, '')
+    .split(/\s+[-–—]\s+/)
+    .map(s => s.trim());
+  let wil = '', guest = '', sales = '', div = '';
+  if (p.length >= 3) {
+    wil = p[0];
+    guest = p[1];
+    [sales, div] = splitSlash(p.slice(2).join(' - '));
+  } else if (p.length === 2) {
+    guest = p[0];
+    [sales, div] = splitSlash(p[1]);
+  } else {
+    guest = p[0] || '';
+  }
+  const code = div ? (wil ? `${wil}/${div}` : div) : wil;
+  return { guest, sales, code };
+}
+
+// Line 1 = identity, line 2 = detail, lines 3+ = notes.
 function splitDetails(text) {
   const parts = text.split(/\r?\n/).map(p => p.trim());
-  return {
-    guest: parts[0] || '',
-    hotel: parts[1] || '',
-    sales: parts[2] || '',
-    code: (parts[3] || '').toUpperCase(),
-    notes: parts.slice(4).join('\n')
-  };
+  const { guest, sales, code } = parseIdentity(parts[0] || '');
+  const hotel = parts[1] || '';
+  const notes = parts.slice(2).join('\n').replace(/^\n+/, '');
+  return { guest, hotel, sales, code, notes };
 }
 
 function joinDetails(b) {
-  return [b.guest, b.hotel, b.sales, b.code, b.notes]
-    .map(x => (x || '').trim())
-    .join('\n')
-    .replace(/\n+$/, '');
+  const lines = [ui.identityLine(b), b.hotel || '', ...(b.notes || '').split('\n')]
+    .map(x => (x || '').trim());
+  while (lines.length && !lines[lines.length - 1]) lines.pop();
+  return lines.join('\n');
 }
 
 function buildBookingData() {
@@ -227,34 +254,73 @@ async function handleMarkDone(id, type, checked, el) {
 }
 
 async function handleAddLogEntry(id, type) {
-  const dateEl = document.querySelector(`[data-log-date="${id}"]`);
-  const actionEl = document.querySelector(`[data-log-action="${id}"]`);
-  if (!dateEl || !actionEl) return;
-  const dateVal = dateEl.value;
-  const actionVal = actionEl.value.trim();
-  if (!dateVal || !actionVal) return;
+  const input = document.querySelector(`[data-log-action="${id}"]`);
+  if (!input) return;
+  let val = input.value.trim();
+  if (!val) return;
+  // Default to today's date when the line has no "12 Des :" prefix.
+  if (!/^\d{1,2}\s+[A-Za-z]{3}\s*:/i.test(val)) {
+    val = `${todayStep()} : ${val}`;
+  }
 
   const b = state.bookings[type].find(x => x.id === id);
   if (!b) return;
 
-  const log = [...(b.log || []), { date: dateVal, action: actionVal }]
-    .sort((a, b) => a.date.localeCompare(b.date));
-  dateEl.value = '';
-  actionEl.value = '';
+  const log = [...(b.log || []).map(stepText), val]
+    .sort((a, c) => stepSortKey(a) - stepSortKey(c));
+  input.value = '';
   b.log = log;
   ui.renderCards();
   svc.updateBooking(id, { log });
 }
 
-function handleUpdateLogEntry(id, type, idx, field, val) {
+function handleUpdateLogEntry(id, type, idx, val) {
   const b = state.bookings[type].find(x => x.id === id);
   if (!b) return;
-  b.log[idx][field] = val;
-  svc.updateBooking(id, { log: b.log });
+  b.log[idx] = val;
+  svc.updateBooking(id, { log: b.log.map(stepText) });
 }
 
 function handleUpdateNotes(type, id, val) {
   svc.updateBooking(id, { notes: val });
+}
+
+// ── Migration: legacy { date, action } steps → one-liners ─────────────────
+
+let migrationDeclined = false;
+
+async function migrateLegacyLogs() {
+  if (migrationDeclined) return;
+  const targets = [];
+  for (const arr of Object.values(state.bookings)) {
+    for (const b of arr) {
+      if (Array.isArray(b.log) && b.log.some(e => e && typeof e === 'object')) {
+        targets.push(b);
+      }
+    }
+  }
+  if (!targets.length) return;
+
+  const ok = confirm(
+    `Found ${targets.length} booking(s) using the old date + action step format.\n\n` +
+    `A JSON backup will download first, then steps will be converted to one-liners like "12 Des : Advise".\n\n` +
+    `Continue?`
+  );
+  if (!ok) { migrationDeclined = true; return; }
+
+  try {
+    exportData(true); // backup with ids, before any writes
+    for (const b of targets) {
+      const log = (b.log || [])
+        .map(stepText)
+        .sort((a, c) => stepSortKey(a) - stepSortKey(c));
+      b.log = log;
+      await svc.updateBooking(b.id, { log });
+    }
+    alert('Steps converted to one-liners.');
+  } catch (err) {
+    alert('Migration failed: ' + err.message);
+  }
 }
 
 // ── Tabs & search ─────────────────────────────────────────────────────────
@@ -292,13 +358,13 @@ function toggleDataMenu() {
 document.getElementById('cardList').addEventListener('change', e => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
-  const { action, id, type, idx, field } = el.dataset;
+  const { action, id, type, idx } = el.dataset;
   switch (action) {
     case 'markDone':
       handleMarkDone(id, type, el.checked, el);
       break;
     case 'updateLog':
-      handleUpdateLogEntry(id, type, parseInt(idx), field, el.value);
+      handleUpdateLogEntry(id, type, parseInt(idx), el.value);
       break;
     case 'updateNotes':
       handleUpdateNotes(type, id, el.value);

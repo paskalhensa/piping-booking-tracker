@@ -1,5 +1,43 @@
 export const TAB_ORDER = ['hotel', 'mobil', 'registrasi', 'tiket'];
 
+// ── Step (log) one-liner helpers ───────────────────────────────────────────
+
+const ID_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Normalizes a log entry to a one-liner: "12 Des : Advise".
+// Accepts legacy { date, action } objects as well as plain strings.
+export function stepText(e) {
+  if (e == null) return '';
+  if (typeof e === 'string') return e;
+  let datePart = '';
+  const d = String(e.date || '').split('-');
+  if (d.length === 3) {
+    const mon = ID_MONTHS[parseInt(d[1], 10) - 1];
+    const day = parseInt(d[2], 10);
+    if (mon && day) datePart = `${day} ${mon}`;
+  }
+  const action = String(e.action || '').trim();
+  if (datePart && action) return `${datePart} : ${action}`;
+  return action || datePart;
+}
+
+// Sort key for one-liners: month*100 + day; entries without a date sort last.
+export function stepSortKey(s) {
+  const m = String(s || '').match(/^\s*(\d{1,2})\s+([A-Za-z]{3})/);
+  if (!m) return Number.MAX_SAFE_INTEGER;
+  let mon = ID_MONTHS.findIndex(x => x.toLowerCase() === m[2].toLowerCase());
+  if (mon < 0) mon = EN_MONTHS.findIndex(x => x.toLowerCase() === m[2].toLowerCase());
+  if (mon < 0) return Number.MAX_SAFE_INTEGER;
+  return mon * 100 + parseInt(m[1], 10);
+}
+
+// Today's date as a step prefix, e.g. "25 Des".
+export function todayStep() {
+  const d = new Date();
+  return `${d.getDate()} ${ID_MONTHS[d.getMonth()]}`;
+}
+
 // ── Excel export helpers ──────────────────────────────────────────────────
 
 function excelDates(b) {
@@ -18,8 +56,8 @@ function excelDates(b) {
 function excelProgress(b) {
   const status = b.done ? `Done${b.doneAt ? ` (${b.doneAt})` : ''}` : 'Active';
   const logs = [...(b.log || [])]
-    .sort((x, y) => x.date.localeCompare(y.date))
-    .map(e => `${e.date}: ${e.action}`);
+    .map(stepText)
+    .sort((a, c) => stepSortKey(a) - stepSortKey(c));
   return logs.length ? `${status} | ${logs.join(' | ')}` : status;
 }
 

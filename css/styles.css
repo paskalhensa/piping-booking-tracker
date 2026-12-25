@@ -431,10 +431,6 @@ body {
   color: var(--color-text-primary);
 }
 
-.log-add input[type=date] {
-  width: 135px;
-}
-
 .log-add input[type=text] {
   flex: 1;
 }

@@ -1,4 +1,4 @@
-const CACHE = 'booking-tracker-v1';
+const CACHE = 'booking-tracker-v2';
 const ALWAYS_FETCH = [
   'https://www.gstatic.com/firebasejs/'
 ];

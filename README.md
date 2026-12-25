@@ -8,7 +8,7 @@ A mobile-first Progressive Web App (PWA) for tracking bookings across four categ
 - **Google Sign-In** — Firebase Authentication with Google provider
 - **CRUD operations** — Add, edit, delete, and mark bookings as done
 - **Search** — Real-time filtering across guest name, location, sales, and code
-- **Activity log** — Per-booking chronological log with editable entries
+- **Activity log** — Per-booking one-line steps (e.g. `12 Des : Advise`), editable
 - **Notes** — Inline editable notes on each booking
 - **History view** — Toggle between active and completed bookings
 - **Export/Import** — Export all data as JSON, formatted Word (.docx), or Excel (.xlsx, one sheet per tab); import from JSON backup
@@ -89,7 +89,7 @@ Collection: `bookings`
 | `sales` | `string` | Sales person |
 | `code` | `string` | Region/division code |
 | `notes` | `string` | Optional notes |
-| `log` | `array` | `[{ date: string, action: string }]` chronological entries |
+| `log` | `array` | One-line steps, e.g. `"12 Des : Advise"` |
 | `done` | `boolean` | Completion status |
 | `doneAt` | `string` | Completion date (YYYY-MM-DD) or null |
 | `pendamping` | `string[]` | Companions (tiket type only) |

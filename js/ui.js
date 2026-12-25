@@ -1,5 +1,21 @@
 import { state } from './store.js';
-import { BOOKING_TYPES } from './config.js';
+import { BOOKING_TYPES, stepText, stepSortKey } from './config.js';
+
+// First line of a card: "YGY - HENDRY - Rosa/VIC"
+// = Wil (from code) - Guest - Sales/Div (rest of code).
+export function identityLine(b) {
+  const code = (b.code || '').trim();
+  const slash = code.indexOf('/');
+  const wil = slash >= 0 ? code.slice(0, slash) : code;
+  const div = slash >= 0 ? code.slice(slash + 1) : '';
+  const guest = (b.guest || '').trim();
+  const sales = (b.sales || '').trim();
+  let tail = '';
+  if (sales && div) tail = `${sales}/${div}`;
+  else if (sales) tail = sales;
+  else if (div) tail = `/${div}`;
+  return [wil, guest, tail].filter(Boolean).join(' - ');
+}
 
 export function formatDateRange(checkIn, checkOut) {
   if (!checkIn || !checkOut) return '';
@@ -29,34 +45,21 @@ export function renderCards() {
     return;
   }
   cont.innerHTML = list.map(b => renderCard(b)).join('');
-
-  requestAnimationFrame(() => {
-    cont.querySelectorAll('.log-entry textarea').forEach(ta => {
-      ta.style.height = 'auto';
-      ta.style.height = ta.scrollHeight + 'px';
-    });
-  });
 }
 
 export function renderCard(b) {
   const sortedLog = [...(b.log || [])]
-    .map((e, i) => ({ ...e, origIdx: i }))
-    .sort((a, c) => a.date.localeCompare(c.date));
+    .map((e, i) => ({ text: stepText(e), origIdx: i }))
+    .sort((a, c) => stepSortKey(a.text) - stepSortKey(c.text));
 
   const logHtml = sortedLog.map((e) => `
     <div class="log-entry">
-      <input type="date" value="${e.date}"
-        style="border:none;background:transparent;font-size:0.75rem;color:var(--color-text-tertiary);width:130px;cursor:pointer;"
-        onclick="this.showPicker()"
-        data-action="updateLog" data-id="${b.id}" data-type="${b.type}" data-idx="${e.origIdx}" data-field="date">
-      <textarea
-        style="border:none;background:transparent;font-size:0.75rem;flex:1;outline:none;color:var(--color-text-primary);resize:none;overflow:hidden;min-height:18px;line-height:1.4;font-family:inherit;padding:0;"
-        oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"
-        data-action="updateLog" data-id="${b.id}" data-type="${b.type}" data-idx="${e.origIdx}" data-field="action">${e.action}</textarea>
+      <input type="text" value="${e.text.replace(/"/g, '&quot;')}"
+        style="border:none;background:transparent;font-size:0.75rem;flex:1;outline:none;color:var(--color-text-primary);font-family:inherit;padding:0;"
+        data-action="updateLog" data-id="${b.id}" data-type="${b.type}" data-idx="${e.origIdx}">
     </div>`).join('');
 
   let mainInfo;
-  const salesCode = [b.sales, b.code].filter(Boolean).join(' &mdash; ');
   if (b.type === 'tiket') {
     const dates = (b.tiketDates || []).map(d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })).join(', ') || 'No dates';
     const pendampingInfo = (b.pendamping || []).length
@@ -70,17 +73,15 @@ export function renderCard(b) {
 
   return `<div class="card type-${b.type}">
     <div class="card-header">
-      <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${b.guest}</div>
+      <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${identityLine(b)}</div>
       <input type="checkbox" title="Mark done" style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
         data-action="markDone" data-id="${b.id}" data-type="${b.type}">
     </div>
     <div class="card-body">
       ${mainInfo}
-      ${salesCode ? `<div class="hotel-name" style="margin-top:2px;">${salesCode}</div>` : ''}
       <div class="log-list">${logHtml}</div>
       <div class="log-add">
-        <input type="date" data-log-date="${b.id}" onclick="this.showPicker()">
-        <input type="text" data-log-action="${b.id}" data-log-type="${b.type}" placeholder="Action...">
+        <input type="text" data-log-action="${b.id}" data-log-type="${b.type}" placeholder="12 Des : Advise">
         <button data-action="addLog" data-id="${b.id}" data-type="${b.type}">+</button>
       </div>
       <div class="notes-section">
@@ -112,7 +113,7 @@ export function renderHistory() {
     <div class="card type-${b.type}" style="opacity:0.6;">
       <div class="card-header">
         <div>
-          <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${b.guest}</div>
+          <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${identityLine(b)}</div>
           <div style="font-size:0.625rem;color:var(--color-text-tertiary);">Done ${b.doneAt || ''}</div>
         </div>
         <input type="checkbox" checked title="Mark undone" style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
@@ -120,15 +121,14 @@ export function renderHistory() {
       </div>
       <div class="card-body">
         <div class="date-range">${[formatDateRange(b.checkIn, b.checkOut), b.hotel].filter(Boolean).join(' &bull; ')}</div>
-        ${[b.sales, b.code].filter(Boolean).length
-          ? `<div class="hotel-name" style="margin-top:2px;">${[b.sales, b.code].filter(Boolean).join(' &mdash; ')}</div>`
-          : ''}
         ${(b.log && b.log.length) ? `
         <div class="log-list" style="margin-top:8px;">
-          ${[...b.log].sort((a, c) => a.date.localeCompare(c.date)).map(e => `
+          ${[...b.log]
+            .map(e => stepText(e))
+            .sort((a, c) => stepSortKey(a) - stepSortKey(c))
+            .map(t => `
           <div class="log-entry">
-            <span style="font-size:0.75rem;color:var(--color-text-tertiary);min-width:100px;">${e.date}</span>
-            <span style="font-size:0.75rem;color:var(--color-text-primary);line-height:1.4;">${e.action}</span>
+            <span style="font-size:0.75rem;color:var(--color-text-primary);line-height:1.4;">${t}</span>
           </div>`).join('')}
         </div>` : ''}
       </div>

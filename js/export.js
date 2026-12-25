@@ -1,22 +1,25 @@
 import { state } from './store.js';
-import { BOOKING_TYPES, TAB_ORDER } from './config.js';
+import { BOOKING_TYPES, TAB_ORDER, stepText, stepSortKey } from './config.js';
 import { db, collection, addDoc } from './firebase.js';
 import { loadBookings } from './services.js';
 import { renderCurrentView } from './ui.js';
 
-export function exportData() {
+export function exportData(includeIds = false) {
   const all = [
     ...state.bookings.hotel,
     ...state.bookings.mobil,
     ...state.bookings.registrasi,
     ...state.bookings.tiket
-  ].map(({ id, ...rest }) => rest);
-  const json = JSON.stringify(all, null, 2);
+  ];
+  const payload = includeIds ? all : all.map(({ id, ...rest }) => rest);
+  const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `bookings-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = includeIds
+    ? `bookings-backup-${new Date().toISOString().slice(0, 10)}.json`
+    : `bookings-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -141,10 +144,11 @@ export async function exportDocx(btn) {
 
     function buildLogRuns(log) {
       if (!log || !log.length) return [new TextRun({ text: '—', size: 18, color: '999999' })];
+      const lines = log.map(stepText).sort((a, b) => stepSortKey(a) - stepSortKey(b));
       const runs = [];
-      log.sort((a, b) => a.date.localeCompare(b.date)).forEach((e, i) => {
+      lines.forEach((line, i) => {
         if (i > 0) runs.push(new TextRun({ break: 1 }));
-        runs.push(new TextRun({ text: `${e.date}: ${e.action}`, size: 17 }));
+        runs.push(new TextRun({ text: line, size: 17 }));
       });
       return runs;
     }
