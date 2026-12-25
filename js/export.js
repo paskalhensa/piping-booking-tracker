@@ -84,7 +84,9 @@ export async function exportExcel(btn) {
     for (const typeKey of TAB_ORDER) {
       const cfg = BOOKING_TYPES[typeKey];
       const all = [...(state.bookings[typeKey] || [])];
-      const active = all.filter(b => !b.done).sort((a, b) => (a.checkIn || a.tiketDates?.[0] || '').localeCompare(b.checkIn || b.tiketDates?.[0] || ''));
+      const active = all.filter(b => !b.done)
+        .sort((a, b) => (Number(!!b.ready) - Number(!!a.ready)) ||
+          ((a.checkIn || a.tiketDates?.[0] || '').localeCompare(b.checkIn || b.tiketDates?.[0] || '')));
       const finished = all.filter(b => b.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
       const rows = [...active, ...finished].map(cfg.excelValues);
 
@@ -182,7 +184,9 @@ export async function exportDocx(btn) {
     }
 
     function buildTypeTable(allBookings, cols, labels, valsFn) {
-      const active = allBookings.filter(b => !b.done).sort((a, b) => (a.checkIn || '').localeCompare(b.checkIn || ''));
+      const active = allBookings.filter(b => !b.done)
+        .sort((a, b) => (Number(!!b.ready) - Number(!!a.ready)) ||
+          ((a.checkIn || '').localeCompare(b.checkIn || '')));
       const done = allBookings.filter(b => b.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
       if (!active.length && !done.length) return null;
       const rows = [makeHeaderRow(labels, cols)];

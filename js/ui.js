@@ -37,7 +37,9 @@ export function renderCards() {
       const s = (b.hotel + b.guest + b.sales + b.code).toLowerCase();
       return s.includes(q) && !b.done;
     })
-    .sort((a, b) => new Date(a.checkIn || 0) - new Date(b.checkIn || 0));
+    // Active first by date, "done" (ready) bookings sink to the bottom.
+    .sort((a, b) => (Number(!!b.ready) - Number(!!a.ready)) ||
+      (new Date(a.checkIn || 0) - new Date(b.checkIn || 0)));
 
   const cont = document.getElementById('cardList');
   if (!list.length) {
@@ -71,10 +73,14 @@ export function renderCard(b) {
     mainInfo = `<div class="date-range">${detail}</div>`;
   }
 
-  return `<div class="card type-${b.type}">
+  return `<div class="card type-${b.type}"${b.ready ? ' style="opacity:0.55;"' : ''}>
     <div class="card-header">
-      <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${identityLine(b)}</div>
-      <input type="checkbox" title="Mark done" style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
+      <div>
+        <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${identityLine(b)}</div>
+        ${b.ready ? `<div style="font-size:0.625rem;color:var(--color-text-tertiary);">Done ${b.readyAt || ''}</div>` : ''}
+      </div>
+      <input type="checkbox" title="${b.ready ? 'Mark completed' : 'Mark done'}"${b.ready ? ' checked' : ''}
+        style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
         data-action="markDone" data-id="${b.id}" data-type="${b.type}">
     </div>
     <div class="card-body">
@@ -116,7 +122,7 @@ export function renderHistory() {
           <div class="guest-name" style="font-size:0.9375rem;font-weight:600;">${identityLine(b)}</div>
           <div style="font-size:0.625rem;color:var(--color-text-tertiary);">Done ${b.doneAt || ''}</div>
         </div>
-        <input type="checkbox" checked title="Mark undone" style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
+        <input type="checkbox" checked title="Move back to done" style="width:18px;height:18px;accent-color:#1e88e5;cursor:pointer;"
           data-action="markDone" data-id="${b.id}" data-type="${b.type}">
       </div>
       <div class="card-body">

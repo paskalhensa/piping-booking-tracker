@@ -6,7 +6,7 @@ A mobile-first Progressive Web App (PWA) for tracking bookings across four categ
 
 - **Four booking categories** — Hotel, Mobil (Car), Registrasi (Registration), Tiket (Tickets), each with tailored fields and color-coded cards
 - **Google Sign-In** — Firebase Authentication with Google provider
-- **CRUD operations** — Add, edit, delete, and mark bookings as done
+- **CRUD operations** — Add, edit, delete; check once to mark done (grey, sinks to bottom), check again to complete into history
 - **Search** — Real-time filtering across guest name, location, sales, and code
 - **Activity log** — Per-booking one-line steps (e.g. `12 Des : Advise`), editable
 - **Notes** — Inline editable notes on each booking
@@ -90,8 +90,10 @@ Collection: `bookings`
 | `code` | `string` | Region/division code |
 | `notes` | `string` | Optional notes |
 | `log` | `array` | One-line steps, e.g. `"12 Des : Advise"` |
-| `done` | `boolean` | Completion status |
+| `done` | `boolean` | Completion status (true = archived to history) |
 | `doneAt` | `string` | Completion date (YYYY-MM-DD) or null |
+| `ready` | `boolean` | Marked done but not yet completed (grey, bottom of active list) |
+| `readyAt` | `string` | Date marked done (YYYY-MM-DD) or null |
 | `pendamping` | `string[]` | Companions (tiket type only) |
 | `tiketDates` | `string[]` | Multiple dates (tiket type only) |
 

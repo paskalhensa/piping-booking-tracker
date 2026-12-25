@@ -40,6 +40,13 @@ export function todayStep() {
 
 // ── Excel export helpers ──────────────────────────────────────────────────
 
+// Active → Ready (done, not archived) → Done (completed).
+export function statusText(b) {
+  if (b.done) return `Done: ${b.doneAt || ''}`;
+  if (b.ready) return `Ready${b.readyAt ? ` (${b.readyAt})` : ''}`;
+  return 'Active';
+}
+
 function excelDates(b) {
   const opts = { day: 'numeric', month: 'short', year: 'numeric' };
   if (!b.checkIn && !b.checkOut) {
@@ -54,7 +61,7 @@ function excelDates(b) {
 }
 
 function excelProgress(b) {
-  const status = b.done ? `Done${b.doneAt ? ` (${b.doneAt})` : ''}` : 'Active';
+  const status = statusText(b);
   const logs = [...(b.log || [])]
     .map(stepText)
     .sort((a, c) => stepSortKey(a) - stepSortKey(c));
@@ -76,7 +83,7 @@ export const BOOKING_TYPES = {
     docxColumns: [1100, 1800, 1100, 800, 760, 900, 1000, 900],
     docxLabels: ['Guest', 'Dates', 'Hotel', 'Sales', 'Wil/Div', 'Status', 'Notes', 'Log'],
     docxValues(b) {
-      return [b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, b.done ? `Done: ${b.doneAt}` : 'Active', b.notes];
+      return [b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, statusText(b), b.notes];
     },
     sheetName: 'Hotel',
     excelLabels: ['Name', 'Hotel', 'Date', 'Progress'],
@@ -98,7 +105,7 @@ export const BOOKING_TYPES = {
     docxColumns: [1100, 1800, 1300, 800, 760, 900, 900, 800],
     docxLabels: ['Guest', 'Dates', 'Location', 'Sales', 'Wil/Div', 'Status', 'Notes', 'Log'],
     docxValues(b) {
-      return [b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, b.done ? `Done: ${b.doneAt}` : 'Active', b.notes];
+      return [b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, statusText(b), b.notes];
     },
     sheetName: 'Mobil',
     excelLabels: ['Name', 'Location', 'Date', 'Progress'],
@@ -120,7 +127,7 @@ export const BOOKING_TYPES = {
     docxColumns: [1200, 1700, 1200, 800, 760, 900, 1000, 800],
     docxLabels: ['Guest', 'Dates', 'Event', 'Sales', 'Wil/Div', 'Status', 'Notes', 'Log'],
     docxValues(b) {
-      return [b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, b.done ? `Done: ${b.doneAt}` : 'Active', b.notes];
+      return [b.guest, `${b.checkIn} → ${b.checkOut}`, b.hotel, b.sales, b.code, statusText(b), b.notes];
     },
     sheetName: 'Reg',
     excelLabels: ['Name', 'Event', 'Event Date', 'Progress'],
@@ -142,7 +149,7 @@ export const BOOKING_TYPES = {
     docxColumns: [1200, 1700, 1200, 800, 760, 900, 1000, 800],
     docxLabels: ['Guest', 'Tanggal', 'Pendamping', 'Sales', 'Wil/Div', 'Status', 'Notes', 'Log'],
     docxValues(b) {
-      return [b.guest, (b.tiketDates || []).join(', '), (b.pendamping || []).join(', '), b.sales, b.code, b.done ? `Done: ${b.doneAt}` : 'Active', b.notes];
+      return [b.guest, (b.tiketDates || []).join(', '), (b.pendamping || []).join(', '), b.sales, b.code, statusText(b), b.notes];
     },
     sheetName: 'Tiket',
     excelLabels: ['Name', 'Dates', 'Pendamping', 'Progress'],

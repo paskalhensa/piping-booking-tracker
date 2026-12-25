@@ -241,16 +241,36 @@ async function handleDeleteBooking(id) {
   ui.renderCurrentView();
 }
 
-async function handleMarkDone(id, type, checked, el) {
-  if (checked && !confirm("Mark this booking as done?")) { el.checked = false; return; }
-  if (!checked && !confirm("Move this booking back to active?")) { el.checked = true; return; }
-
+// Three-state flow: active → done (grey, bottom of list) → completed (history).
+// History checkbox steps back one state: completed → done.
+async function handleMarkDone(id, type) {
   const b = state.bookings[type].find(x => x.id === id);
   if (!b) return;
-  b.done = checked;
-  b.doneAt = checked ? new Date().toISOString().split('T')[0] : null;
+
+  const today = new Date().toISOString().split('T')[0];
+  let patch;
+
+  if (b.done) {
+    if (!confirm("Move this booking back to done (not yet archived)?")) { ui.renderCurrentView(); return; }
+    b.done = false;
+    b.doneAt = null;
+    b.ready = true;
+    b.readyAt = b.readyAt || today;
+    patch = { done: false, doneAt: null, ready: true, readyAt: b.readyAt };
+  } else if (b.ready) {
+    if (!confirm("Mark this booking as completed?")) { ui.renderCurrentView(); return; }
+    b.done = true;
+    b.doneAt = today;
+    patch = { done: true, doneAt: b.doneAt };
+  } else {
+    if (!confirm("Mark this booking as done?")) { ui.renderCurrentView(); return; }
+    b.ready = true;
+    b.readyAt = today;
+    patch = { ready: true, readyAt: b.readyAt };
+  }
+
   ui.renderCurrentView();
-  svc.updateBooking(id, { done: checked, doneAt: b.doneAt });
+  svc.updateBooking(id, patch);
 }
 
 async function handleAddLogEntry(id, type) {
@@ -360,9 +380,6 @@ document.getElementById('cardList').addEventListener('change', e => {
   if (!el) return;
   const { action, id, type, idx } = el.dataset;
   switch (action) {
-    case 'markDone':
-      handleMarkDone(id, type, el.checked, el);
-      break;
     case 'updateLog':
       handleUpdateLogEntry(id, type, parseInt(idx), el.value);
       break;
@@ -378,6 +395,9 @@ document.getElementById('cardList').addEventListener('click', e => {
   if (!el) return;
   const { action, id, type } = el.dataset;
   switch (action) {
+    case 'markDone':
+      handleMarkDone(id, type);
+      break;
     case 'addLog':
       handleAddLogEntry(id, type);
       break;
