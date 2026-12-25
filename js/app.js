@@ -47,23 +47,39 @@ function toLocalISO(date) {
 // ── Modal helpers ─────────────────────────────────────────────────────────
 
 function resetForm() {
-  document.getElementById('fGuest').value = '';
-  document.getElementById('fHotel').value = '';
-  document.getElementById('fCode').value = '';
-  document.getElementById('fSales').value = '';
+  document.getElementById('fDetails').value = '';
   document.getElementById('fNotes').value = '';
   document.getElementById('fDates').value = '';
 }
 
+// One free-text line → structured fields. Splits on " - " (or – —) so
+// "Budi - Shangrila - Adri - DPS/VIC" fills guest/hotel/sales/code;
+// plain text without separators is stored whole as guest.
+function splitDetails(text) {
+  const parts = text.split(/\s+[-–—]\s+/).map(p => p.trim()).filter(Boolean);
+  return {
+    guest: parts[0] || '',
+    hotel: parts[1] || '',
+    sales: parts[2] || '',
+    code: parts.slice(3).join(' - ').toUpperCase()
+  };
+}
+
+function joinDetails(b) {
+  return [b.guest, b.hotel, b.sales, b.code]
+    .map(x => (x || '').trim())
+    .filter(Boolean)
+    .join(' - ');
+}
+
 function buildBookingData() {
-  const hotel = document.getElementById('fHotel').value.trim();
-  const code = document.getElementById('fCode').value.trim().toUpperCase();
-  const guest = document.getElementById('fGuest').value.trim();
-  const sales = document.getElementById('fSales').value.trim();
+  const details = document.getElementById('fDetails').value.trim();
   const notes = document.getElementById('fNotes').value.trim();
 
+  if (!details) { alert('Fill required'); return null; }
+  const { guest, hotel, sales, code } = splitDetails(details);
+
   if (state.modalType === 'tiket') {
-    if (!guest || !code) { alert('Fill required'); return null; }
     return {
       hotel: '', code, guest, sales, notes,
       checkIn: '', checkOut: '',
@@ -75,7 +91,6 @@ function buildBookingData() {
 
   const checkIn = state.dateRange?.[0] ? toLocalISO(state.dateRange[0]) : '';
   const checkOut = state.dateRange?.[1] ? toLocalISO(state.dateRange[1]) : '';
-  if (!hotel || !code || !guest) { alert('Fill required'); return null; }
   return { hotel, code, guest, sales, checkIn, checkOut, notes, type: state.modalType };
 }
 
@@ -113,8 +128,6 @@ function setModalType(t) {
   const isTiket = t === 'tiket';
   document.getElementById('tiketFields').style.display = isTiket ? 'block' : 'none';
   document.getElementById('fDatesWrap').style.display = isTiket ? 'none' : 'block';
-  document.querySelector('.form-row:has(#fHotel)').style.display = isTiket ? 'none' : 'grid';
-  document.getElementById('fHotelLabel').textContent = BOOKING_TYPES[t].hotelLabel || 'Hotel Name';
 }
 
 function addPendampingRow() {
@@ -173,10 +186,7 @@ function handleEditBooking(id) {
   const b = svc.findBookingById(id);
   if (!b) return;
 
-  document.getElementById('fGuest').value = b.guest || '';
-  document.getElementById('fHotel').value = b.hotel || '';
-  document.getElementById('fCode').value = b.code || '';
-  document.getElementById('fSales').value = b.sales || '';
+  document.getElementById('fDetails').value = joinDetails(b);
   document.getElementById('fNotes').value = b.notes || '';
 
   state.modalType = b.type;

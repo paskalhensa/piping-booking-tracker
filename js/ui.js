@@ -56,6 +56,7 @@ export function renderCard(b) {
     </div>`).join('');
 
   let mainInfo;
+  const salesCode = [b.sales, b.code].filter(Boolean).join(' &mdash; ');
   if (b.type === 'tiket') {
     const dates = (b.tiketDates || []).map(d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })).join(', ') || 'No dates';
     const pendampingInfo = (b.pendamping || []).length
@@ -63,7 +64,8 @@ export function renderCard(b) {
       : '';
     mainInfo = `<div class="date-range">${dates}</div>${pendampingInfo}`;
   } else {
-    mainInfo = `<div class="date-range">${formatDateRange(b.checkIn, b.checkOut)} &bull; ${b.hotel}</div>`;
+    const detail = [formatDateRange(b.checkIn, b.checkOut), b.hotel].filter(Boolean).join(' &bull; ');
+    mainInfo = `<div class="date-range">${detail}</div>`;
   }
 
   return `<div class="card type-${b.type}">
@@ -74,7 +76,7 @@ export function renderCard(b) {
     </div>
     <div class="card-body">
       ${mainInfo}
-      <div class="hotel-name" style="margin-top:2px;">${b.sales} &mdash; ${b.code}</div>
+      ${salesCode ? `<div class="hotel-name" style="margin-top:2px;">${salesCode}</div>` : ''}
       <div class="log-list">${logHtml}</div>
       <div class="log-add">
         <input type="date" data-log-date="${b.id}" onclick="this.showPicker()">
@@ -117,8 +119,10 @@ export function renderHistory() {
           data-action="markDone" data-id="${b.id}" data-type="${b.type}">
       </div>
       <div class="card-body">
-        <div class="date-range">${formatDateRange(b.checkIn, b.checkOut)} &bull; ${b.hotel}</div>
-        <div class="hotel-name" style="margin-top:2px;">${b.sales} &mdash; ${b.code}</div>
+        <div class="date-range">${[formatDateRange(b.checkIn, b.checkOut), b.hotel].filter(Boolean).join(' &bull; ')}</div>
+        ${[b.sales, b.code].filter(Boolean).length
+          ? `<div class="hotel-name" style="margin-top:2px;">${[b.sales, b.code].filter(Boolean).join(' &mdash; ')}</div>`
+          : ''}
         ${(b.log && b.log.length) ? `
         <div class="log-list" style="margin-top:8px;">
           ${[...b.log].sort((a, c) => a.date.localeCompare(c.date)).map(e => `

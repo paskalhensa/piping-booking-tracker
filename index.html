@@ -100,28 +100,15 @@
         <button class="modal-tab" data-modal-type="tiket">Tiket</button>
       </div>
       <div class="form-group">
-        <label class="form-label">Guest Name</label>
-        <input class="form-input" id="fGuest" placeholder="Full name">
-      </div>
-      <div class="form-row">
-        <div class="form-group" id="fDatesWrap">
-          <label class="form-label">Dates</label>
-          <input class="form-input" id="fDates" placeholder="Check-in → Check-out" readonly>
-        </div>
-        <div class="form-group">
-          <label class="form-label" id="fHotelLabel">Hotel Name</label>
-          <input class="form-input" id="fHotel" placeholder="e.g. Shangrila">
+        <label class="form-label">Details</label>
+        <input class="form-input" id="fDetails" placeholder="e.g. Budi - Shangrila - Adri - DPS/VIC">
+        <div style="font-size:0.6875rem;color:var(--color-text-tertiary);margin-top:4px;">
+          Free text — add " - " separators to split into Name / Detail / Sales / Wil-Div
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Sales Name</label>
-          <input class="form-input" id="fSales" placeholder="e.g. Adri/VIC">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Wil/Div</label>
-          <input class="form-input" id="fCode" placeholder="e.g. DPS/VIC">
-        </div>
+      <div class="form-group" id="fDatesWrap">
+        <label class="form-label">Dates</label>
+        <input class="form-input" id="fDates" placeholder="Check-in → Check-out" readonly>
       </div>
       <div id="tiketFields" style="display:none;">
         <div class="form-group">
